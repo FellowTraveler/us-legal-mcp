@@ -256,6 +256,7 @@ export interface CourtOpinion {
   docket?: string;
   docket_number?: string;
   slug?: string;
+  snippet?: string;
 }
 
 export interface CongressVote {
@@ -1326,10 +1327,21 @@ export class CourtListenerAPI {
             docket: opinion.docket,
             docket_number: opinion.docketNumber || opinion.docket_number,
             slug: opinion.slug,
+            // v4 search returns the opening text of each opinion, so no
+            // extra request is needed for an excerpt.
+            snippet: opinion.opinions?.[0]?.snippet || opinion.snippet,
           };
         }) || []
       );
     } catch (error: any) {
+      if (error.response?.status === 429) {
+        // Report the limit instead of returning an empty result that looks
+        // like "no opinions found". Free accounts: 5/minute, 50/hour, 125/day.
+        const retryAfter = error.response.headers?.["retry-after"];
+        throw new Error(
+          `CourtListener rate limit reached${retryAfter ? `; retry in ${retryAfter} seconds` : ""}. Free accounts allow 5 requests a minute, 50 an hour and 125 a day.`,
+        );
+      }
       if (error.response?.status === 403) {
         console.error(
           "CourtListener API: API key required. Get one at https://www.courtlistener.com/api/",
@@ -1404,10 +1416,21 @@ export class CourtListenerAPI {
             docket: opinion.docket,
             docket_number: opinion.docketNumber || opinion.docket_number,
             slug: opinion.slug,
+            // v4 search returns the opening text of each opinion, so no
+            // extra request is needed for an excerpt.
+            snippet: opinion.opinions?.[0]?.snippet || opinion.snippet,
           };
         }) || []
       );
     } catch (error: any) {
+      if (error.response?.status === 429) {
+        // Report the limit instead of returning an empty result that looks
+        // like "no opinions found". Free accounts: 5/minute, 50/hour, 125/day.
+        const retryAfter = error.response.headers?.["retry-after"];
+        throw new Error(
+          `CourtListener rate limit reached${retryAfter ? `; retry in ${retryAfter} seconds` : ""}. Free accounts allow 5 requests a minute, 50 an hour and 125 a day.`,
+        );
+      }
       if (error.response?.status === 403) {
         console.error(
           "CourtListener API: API key required. Get one at https://www.courtlistener.com/api/",
